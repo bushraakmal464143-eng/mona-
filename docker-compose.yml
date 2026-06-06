@@ -1,0 +1,46 @@
+services:
+  database:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: orthocare-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      SA_PASSWORD: YourStrong!Passw0rd
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+
+  api:
+    build:
+      context: ./backend
+    container_name: orthocare-api
+    depends_on:
+      - database
+    environment:
+      PORT: 5000
+      CLIENT_URL: http://localhost:5173
+      DB_SERVER: database
+      DB_PORT: 1433
+      DB_USER: sa
+      DB_PASSWORD: YourStrong!Passw0rd
+      DB_NAME: OrthoClinicDB
+      DB_CONNECT_RETRIES: 40
+      DB_CONNECT_RETRY_DELAY_MS: 5000
+      JWT_SECRET: orthocare-super-secret
+    ports:
+      - "5000:5000"
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: orthocare-frontend
+    depends_on:
+      - api
+    environment:
+      VITE_API_URL: http://localhost:5000/api
+    ports:
+      - "5173:5173"
+
+volumes:
+  sqlserver_data:
